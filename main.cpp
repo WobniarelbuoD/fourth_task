@@ -1,6 +1,5 @@
 #include <iostream>
 #include <fstream>
-#include <limits>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -10,9 +9,6 @@
 #endif
 
 using namespace std;
-
-
-//Variables
 
 
 //Structures
@@ -30,6 +26,7 @@ bool getData(vector<menuItemType> &menuList);
 bool checkRow(string line, menuItemType &item);
 void showMenu(const vector<menuItemType> &menuList);
 void takeOrder(const vector<menuItemType> &menuList, vector<int> &quantities);
+void printCheck(const vector<menuItemType> &menuList, const vector<int> &quantities);
 
 
 //Main
@@ -44,15 +41,9 @@ int main() {
         return 0;
     }
 
-    cout << "Patiekalų skaičius: " << menuList.size() << endl;
     vector<int> quantities(menuList.size(), 0);
     takeOrder(menuList, quantities);
-    for (int i = 0; i < menuList.size(); i++) {
-        if (quantities[i] > 0) {
-            cout << menuList[i].menuItem << ": "
-                 << quantities[i] << endl;
-        }
-    }
+    printCheck(menuList, quantities);
 
     return 0;
 }
@@ -74,12 +65,10 @@ bool getData(vector<menuItemType> &menuList) {
 
     while (getline(file, line)) {
         rowNumber++;
-
         menuItemType item;
 
         if (!checkRow(line, item)) {
-            cout << "Neteisingas failo formatas eiluteje: "
-                 << rowNumber << endl;
+            cout << "Neteisingas failo formatas eiluteje: " << rowNumber << endl;
             return false;
         }
 
@@ -100,10 +89,9 @@ bool checkRow(string line, menuItemType &item) {
     stringstream data(line);
     string priceText;
 
-    if (!getline(data, item.menuItem, ',') ||
-        !getline(data, priceText)) {
+    if (!getline(data, item.menuItem, ',') || !getline(data, priceText)) {
         return false;
-        }
+    }
 
     if (item.menuItem.empty()) {
         return false;
@@ -125,9 +113,7 @@ void showMenu(const vector<menuItemType> &menuList) {
     cout << fixed << setprecision(2);
 
     for (int i = 0; i < menuList.size(); i++) {
-        cout << i + 1 << ". "
-             << menuList[i].menuItem << " - "
-             << menuList[i].menuPrice << " EUR" << endl;
+        cout << i + 1 << ". " << menuList[i].menuItem << " - " << menuList[i].menuPrice << " EUR" << endl;
     }
 
     cout << "0. Baigti uzsakyma" << endl;
@@ -149,6 +135,48 @@ void takeOrder(const vector<menuItemType> &menuList, vector<int> &quantities) {
         quantities[choice - 1] += quantity;
         cout << "Patiekalas pridetas prie uzsakymo." << endl;
     }
+}
+
+void printCheck(const vector<menuItemType> &menuList, const vector<int> &quantities) {
+    double subtotal = 0;
+    ostringstream receipt;
+    receipt << fixed << setprecision(2);
+    receipt << "\n========== UZSAKYMO CEKIS ==========" << endl;
+
+    for (int i = 0; i < menuList.size(); i++) {
+        if (quantities[i] > 0) {
+            double itemTotal = menuList[i].menuPrice * quantities[i];
+            subtotal += itemTotal;
+            receipt << menuList[i].menuItem << ":" << endl;
+            receipt << quantities[i] << " x " << menuList[i].menuPrice << " EUR = " << itemTotal << " EUR" << endl;
+            receipt << endl;
+        }
+    }
+
+    double vat = subtotal * 0.21;
+    double total = subtotal + vat;
+    receipt << "------------------------------------" << endl;
+    receipt << "Tarpine suma: " << subtotal << " EUR" << endl;
+    receipt << "PVM (21%): " << vat << " EUR" << endl;
+    receipt << "Galutine suma: " << total << " EUR" << endl;
+    receipt << "====================================" << endl;
+    cout << receipt.str();
+    ofstream file("receipt.txt");
+
+    if (!file.is_open()) {
+        cout << "Nepavyko issaugoti cekio." << endl;
+        return;
+    }
+
+    file << receipt.str();
+    file.close();
+
+    if (!file) {
+        cout << "Nepavyko issaugoti cekio." << endl;
+        return;
+    }
+
+    cout << "Cekis issaugotas receipt.txt faile." << endl;
 }
 
 int getNumber() {
@@ -185,9 +213,7 @@ int getNumberInRange(int min, int max) {
     int number = getNumber();
 
     while (number < min || number > max) {
-        cout << "Iveskite skaiciu nuo "
-             << min << " iki " << max << ": ";
-
+        cout << "Iveskite skaiciu nuo " << min << " iki " << max << ": ";
         number = getNumber();
     }
 
