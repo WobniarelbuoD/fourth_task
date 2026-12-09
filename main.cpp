@@ -24,27 +24,34 @@ struct menuItemType {
 
 //Prototype Functions
 int getNumber();
+int getPositiveNumber();
+int getNumberInRange(int min, int max);
 bool getData(vector<menuItemType> &menuList);
 bool checkRow(string line, menuItemType &item);
+void showMenu(const vector<menuItemType> &menuList);
+void takeOrder(const vector<menuItemType> &menuList, vector<int> &quantities);
 
 
 //Main
 int main() {
-    vector<menuItemType> menuList;
-
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
 #endif
+
+    vector<menuItemType> menuList;
 
     if (!getData(menuList)) {
         return 0;
     }
 
     cout << "Patiekalų skaičius: " << menuList.size() << endl;
-
+    vector<int> quantities(menuList.size(), 0);
+    takeOrder(menuList, quantities);
     for (int i = 0; i < menuList.size(); i++) {
-        cout << menuList[i].menuItem << " "
-             << menuList[i].menuPrice << endl;
+        if (quantities[i] > 0) {
+            cout << menuList[i].menuItem << ": "
+                 << quantities[i] << endl;
+        }
     }
 
     return 0;
@@ -113,13 +120,75 @@ bool checkRow(string line, menuItemType &item) {
     return priceStream.eof();
 }
 
+void showMenu(const vector<menuItemType> &menuList) {
+    cout << "--- Pusryciu meniu ---" << endl;
+    cout << fixed << setprecision(2);
+
+    for (int i = 0; i < menuList.size(); i++) {
+        cout << i + 1 << ". "
+             << menuList[i].menuItem << " - "
+             << menuList[i].menuPrice << " EUR" << endl;
+    }
+
+    cout << "0. Baigti uzsakyma" << endl;
+}
+
+void takeOrder(const vector<menuItemType> &menuList, vector<int> &quantities) {
+    while (true) {
+        showMenu(menuList);
+        cout << "\nPasirinkite patiekala: ";
+        int choice = getNumberInRange(0, menuList.size());
+
+        if (choice == 0) {
+            break;
+        }
+
+        cout << "Pasirinkta: " << menuList[choice - 1].menuItem << endl;
+        cout << "Iveskite porciju kieki: ";
+        int quantity = getPositiveNumber();
+        quantities[choice - 1] += quantity;
+        cout << "Patiekalas pridetas prie uzsakymo." << endl;
+    }
+}
+
 int getNumber() {
+    string line;
     int number;
 
-    while (!(cin >> number)) {
-        cout << "iveskite skaiciu: ";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    while (true) {
+        getline(cin, line);
+        stringstream data(line);
+
+        if (data >> number) {
+            data >> ws;
+
+            if (data.eof()) {
+                return number;
+            }
+        }
+        cout << "Iveskite sveikaji skaiciu: ";
+    }
+}
+
+int getPositiveNumber() {
+    int number = getNumber();
+
+    while (number <= 0) {
+        cout << "Iveskite skaiciu didesni uz 0: ";
+        number = getNumber();
+    }
+
+    return number;
+}
+
+int getNumberInRange(int min, int max) {
+    int number = getNumber();
+
+    while (number < min || number > max) {
+        cout << "Iveskite skaiciu nuo "
+             << min << " iki " << max << ": ";
+
+        number = getNumber();
     }
 
     return number;
